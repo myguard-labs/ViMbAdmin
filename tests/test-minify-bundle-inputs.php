@@ -107,7 +107,7 @@ $expectedJs = [
 ];
 $expectedCss = [
     '800-bootstrap.css',
-    '815-bootstrap-icons.css',
+    '815-bootstrap-icons-v1.13.1.css',
     '816-datatables-bootstrap5.css',
     '890-override_container_app.css',
     '895-bootstrap-override.css',

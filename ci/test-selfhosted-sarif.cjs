@@ -37,7 +37,7 @@ function check(w) {
     'artifact-ids': '${{ needs.semgrep.outputs.sarif-artifact-id }}', path: 'sarif', 'merge-multiple': true
   });
   const upload = publish.steps.find(step => step.name === 'Upload SARIF');
-  assert.equal(upload.uses, 'github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066');
+  assert.equal(upload.uses, 'github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934');
   assert.deepEqual(upload.with, { sarif_file: 'sarif/semgrep.sarif', category: 'semgrep' });
 }
 check(workflow);

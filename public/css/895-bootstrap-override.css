@@ -35,7 +35,7 @@
  * copied from datatables.net's old "Twitter Bootstrap 2" integration blog
  * post. They are now superseded by the vendored DataTables Bootstrap 5
  * integration stylesheet (public/css/816-datatables-bootstrap5.css, loaded
- * after 815-bootstrap-icons.css and before this file) and have been removed
+ * after 815-bootstrap-icons-v1.13.1.css and before this file) and have been removed
  * here to avoid fighting it. See VIM-A15.23.
  */
 

@@ -67,6 +67,9 @@ jobs:
             bin/compiler.jar | sha256sum --check
           npm ci --prefix bin --ignore-scripts
 
+      - name: Bootstrap Icons font URLs pass the Angie query allowlist
+        run: php ci/test-bootstrap-icon-font-urls.php
+
       - name: Regenerate and compare committed browser assets
         run: |
           bash tests/test-minify-tool-selection.sh

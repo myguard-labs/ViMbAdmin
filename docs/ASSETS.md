@@ -59,9 +59,11 @@ THE SOFTWARE.
 Install the exact input list in `bin/minify-bundle-files.php`. The committed
 JavaScript bundle is `min.bundle-v30.js`; it was regenerated with
 `php bin/minify-bundle.php --version 30 --js-only` so browsers do not reuse the
-pre-page-length-callback v29 URL. The unchanged CSS remains
-`min.bundle-v29.css` and is reproducible with
-`php bin/minify-bundle.php --version 29 --css-only`. Fetch the documented
+pre-page-length-callback v29 URL. Build `min.bundle-v29.css` with
+`php bin/minify-bundle.php --version 29 --css-only`. The generated CSS bundle
+link uses a content hash in the `_` query parameter so cached stylesheets
+refresh when their bytes change. Bootstrap Icons font URLs use the same
+Angie-allowed query parameter. Fetch the documented
 Closure Compiler artifact and install clean-css with `npm ci --prefix bin`.
 The build verifies the compiler SHA-256 and the installed clean-css dependency
 graph against `bin/package-lock.json` before either tool runs.

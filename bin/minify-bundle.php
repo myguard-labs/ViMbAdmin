@@ -392,7 +392,9 @@ function vimbadminBuildBundle(
     }
 
     if ($config['header'] !== false && $config['header'] !== '') {
-        $bundleRow = sprintf($rowFormat, $config['http'], $bundle);
+        // Give regenerated CSS a new cache key even when its bundle filename is retained.
+        $bundleUrl = $kind === 'css' ? $bundle . '?_=' . hash('sha256', $merged) : $bundle;
+        $bundleRow = sprintf($rowFormat, $config['http'], $bundleUrl);
         $written = file_put_contents(
             $config['header'],
             $config['if'] . "\n" . $bundleRow . $config['else'] . "\n" . $header . $config['end'] . "\n"

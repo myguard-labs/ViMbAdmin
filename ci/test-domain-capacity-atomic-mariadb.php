@@ -452,6 +452,41 @@ try {
     $version += 2;
     capacityCreateAlias($em, $domain, $actor, 'self', null, null, true);
     $check('boundary: exact self-alias is counter and version exempt', capacityInteger($db->fetchOne('SELECT capacity_version FROM domain WHERE id = ?', [$ids[0]])) === $version && $domain->getAliasCount() === $before + 2);
+
+    $connection = $em->getConnection();
+    $modified = $domain->getModified();
+    if ($modified === null) {
+        throw new RuntimeException('successful capacity transition did not set modified');
+    }
+    $connection->beginTransaction();
+    try {
+        for ($transition = 1; $transition <= 2; $transition++) {
+            $domain->decreaseAliasCount();
+            $domain->increaseAliasCount();
+            $domain->setModified(clone $modified);
+            $em->flush();
+            $version++;
+            $stored = $connection->fetchAssociative('SELECT alias_count, modified, capacity_version FROM domain WHERE id = ?', [$ids[0]]);
+            $check('same timestamp: repeated net-zero transition ' . $transition . ' advances exactly one version', $stored !== false
+                && capacityInteger($stored['capacity_version']) === $version && $domain->getCapacityVersion() === $version
+                && capacityInteger($stored['alias_count']) === $before + 2
+                && $stored['modified'] === $modified->format('Y-m-d H:i:s'));
+        }
+        $domain->setAliasCount($before + 2);
+        $em->flush();
+        $check('a clean flush after a net-zero transition advances no version', $domain->getCapacityVersion() === $version);
+        $connection->commit();
+    } finally {
+        if ($connection->isTransactionActive()) {
+            $connection->rollBack();
+        }
+    }
+    $domain->decreaseAliasCount();
+    $em->refresh($domain);
+    $em->flush();
+    $check('refresh discards an unflushed capacity transition', $domain->getAliasCount() === $before + 2
+        && $domain->getCapacityVersion() === $version
+        && capacityInteger($db->fetchOne('SELECT capacity_version FROM domain WHERE id = ?', [$ids[0]])) === $version);
     $em->getConnection()->close();
 } finally {
     if ($winner instanceof EntityManager) {

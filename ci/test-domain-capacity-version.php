@@ -5,6 +5,8 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Types\Type;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\ORMSetup;
 use ViMbAdmin\Kernel\Doctrine\EntityManagerFactory;
@@ -54,17 +56,37 @@ foreach (['Alias', 'Mailbox'] as $kind) {
         $check($kind . ': malformed count has no mutation side effects', $domain->$get() === 0 && $domain->getModified() === $original);
     }
 }
-// Validate the real Doctrine change set for a restored count. Comparing PHP
-// object identity alone would miss a mapping that stopped tracking modified.
-$domain = (new \Entities\Domain())->setDomain('capacity.test')->setAliasCount(1)->setMailboxCount(0);
-(new ReflectionProperty($domain, 'id'))->setValue($domain, 1);
-$em->getUnitOfWork()->registerManaged($domain, ['id' => 1], [
-    'domain' => 'capacity.test', 'alias_count' => 1, 'mailbox_count' => 0,
-    'modified' => $domain->getModified(), 'capacity_version' => 1,
-]);
-$domain->decreaseAliasCount();
-$domain->increaseAliasCount();
-$em->getUnitOfWork()->computeChangeSet($metadata, $domain);
-$changeSet = $em->getUnitOfWork()->getEntityChangeSet($domain);
-$check('net-zero transition schedules an ORM UPDATE and hence the CAS', isset($changeSet['modified']) && !isset($changeSet['alias_count']));
+// Match a hydrated snapshot and a new PHP timestamp in the same SQL second.
+// A test that reads the wall clock twice could pass at a second boundary.
+$original = new DateTime('2026-01-01 01:02:03.000000');
+$sameSecond = new DateTime('2026-01-01 01:02:03.456789');
+$type = Type::getType(Types::DATETIME_MUTABLE);
+$platform = $em->getConnection()->getDatabasePlatform();
+$check('the distinct timestamps bind the same DATETIME value', $original != $sameSecond
+    && $type->convertToDatabaseValue($original, $platform) === $type->convertToDatabaseValue($sameSecond, $platform));
+$uow = $em->getUnitOfWork();
+foreach (['Alias' => 'alias_count', 'Mailbox' => 'mailbox_count'] as $kind => $field) {
+    $domain = (new \Entities\Domain())->setDomain('capacity.test')->setModified($original);
+    (new ReflectionProperty($domain, 'id'))->setValue($domain, 1);
+    (new ReflectionProperty($domain, $field))->setValue($domain, 0);
+    $uow->registerManaged($domain, ['id' => 1], [
+        'domain' => 'capacity.test', $field => 0, 'modified' => $original, 'capacity_version' => 1,
+    ]);
+    $set = 'set' . $kind . 'Count';
+    $increase = 'increase' . $kind . 'Count';
+    $decrease = 'decrease' . $kind . 'Count';
+    $domain->$set(0);
+    $domain->$decrease();
+    $uow->computeChangeSets();
+    $check($kind . ': no-op and underflow schedule no ORM UPDATE', !$uow->isScheduledForUpdate($domain)
+        && $uow->getEntityChangeSet($domain) === []);
+
+    $domain->$increase();
+    $domain->$decrease();
+    $domain->setModified($sameSecond);
+    $uow->computeChangeSets();
+    $check($kind . ': same-second net-zero transition schedules a versioned ORM UPDATE', $uow->isScheduledForUpdate($domain)
+        && $uow->getEntityChangeSet($domain) === ['modified' => [$original, $sameSecond]]);
+    $em->clear();
+}
 echo 'ALL PASSED (' . $checks . " checks)\n";

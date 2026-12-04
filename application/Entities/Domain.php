@@ -2,12 +2,15 @@
 
 namespace Entities;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PreFlushEventArgs;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Entities\Domain
  */
 #[ORM\Entity(repositoryClass: \Repositories\Domain::class)]
+#[ORM\HasLifecycleCallbacks]
 #[ORM\Table(name: 'domain')]
 #[ORM\Index(name: 'IX_Domain_active', columns: ['active'])]
 #[ORM\UniqueConstraint(name: 'IX_Domain_1', columns: ['domain'])]
@@ -185,17 +188,47 @@ class Domain
      * A stale capacity decision must lose this CAS and roll back the entire
      * flush, including inserts executed before the domain UPDATE. All domain
      * edits (including capacity policy changes) advance the same version.
-     * Counter mutators also replace modified, so a create/delete pair with a
-     * net-zero count still participates in the CAS. Postflush hooks start a
-     * separate transition using the version refreshed by the successful flush.
+     * Net-zero counter transitions also participate in the CAS. Postflush hooks
+     * start a separate transition using the version refreshed by the successful flush.
      */
     #[ORM\Version]
     #[ORM\Column(type: 'bigint', options: ['default' => 1])]
     private int $capacity_version = 1;
 
+    private bool $capacityChanged = false;
+
     public function getCapacityVersion(): int
     {
         return $this->capacity_version;
+    }
+
+    #[ORM\PreFlush]
+    public function scheduleCapacityUpdate(PreFlushEventArgs $event): void
+    {
+        if (!$this->capacityChanged) {
+            return;
+        }
+
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = $event->getObjectManager();
+        $unitOfWork = $entityManager->getUnitOfWork();
+        if ($unitOfWork->isScheduledForInsert($this)) {
+            return;
+        }
+
+        // ORM compares DATETIME values at database precision. Keep a versioned
+        // UPDATE even when both the counters and the stored timestamp are equal.
+        $original = $unitOfWork->getOriginalEntityData($this);
+        $unitOfWork->propertyChanged($this, 'modified', $original['modified'] ?? null, $this->modified);
+        $unitOfWork->scheduleForUpdate($this);
+    }
+
+    #[ORM\PostLoad]
+    #[ORM\PostPersist]
+    #[ORM\PostUpdate]
+    public function resetCapacityChange(): void
+    {
+        $this->capacityChanged = false;
     }
 
     /**
@@ -773,7 +806,7 @@ class Domain
         $previous = $this->alias_count;
         $this->alias_count = $aliasCount;
         if ($previous !== $aliasCount) {
-            $this->modified = new \DateTime();
+            $this->markCapacityChange();
         }
         return $this;
     }
@@ -796,7 +829,7 @@ class Domain
     public function increaseAliasCount()
     {
         $this->alias_count += 1;
-        $this->modified = new \DateTime();
+        $this->markCapacityChange();
     }
 
     /**
@@ -808,7 +841,7 @@ class Domain
     {
         if ($this->alias_count > 0) {
             $this->alias_count -= 1;
-            $this->modified = new \DateTime();
+            $this->markCapacityChange();
         }
     }
 
@@ -825,7 +858,7 @@ class Domain
         $previous = $this->mailbox_count;
         $this->mailbox_count = $mailboxCount;
         if ($previous !== $mailboxCount) {
-            $this->modified = new \DateTime();
+            $this->markCapacityChange();
         }
         return $this;
     }
@@ -848,7 +881,7 @@ class Domain
     public function increaseMailboxCount()
     {
         $this->mailbox_count += 1;
-        $this->modified = new \DateTime();
+        $this->markCapacityChange();
     }
 
     /**
@@ -860,8 +893,14 @@ class Domain
     {
         if ($this->mailbox_count > 0) {
             $this->mailbox_count -= 1;
-            $this->modified = new \DateTime();
+            $this->markCapacityChange();
         }
+    }
+
+    private function markCapacityChange(): void
+    {
+        $this->modified = new \DateTime();
+        $this->capacityChanged = true;
     }
 
     /**

@@ -381,7 +381,7 @@ final class McpTokenLookupRepositoryProbe extends McpTokenRepository
 {
     /** @var array<string,mixed>|null */
     public ?array $criteria = null;
-    /** @var array<string,string>|null */
+    /** @var array<string,string|\SortDirection>|null */
     public ?array $orderBy = null;
 
     public function __construct(private ?McpTokenEntity $result)

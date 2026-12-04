@@ -170,7 +170,7 @@ upstream shipped none of it. All of it ships pre-wired in the
 
 ### Dependencies
 
-Current release lines (doctrine/orm 3.7, DBAL 4, symfony/cache 6.4/7/8, Smarty
+Current release lines (doctrine/orm 3.8, DBAL 4, symfony/cache 6.4/7/8, Smarty
 5, robthree/twofactorauth 3, bacon/bacon-qr-code 3); kernel/routing/forms/
 sessions/CLI native and ZF1-free; `composer audit` reports **no advisories**.
 

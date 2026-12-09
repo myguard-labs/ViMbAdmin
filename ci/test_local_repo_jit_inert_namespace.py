@@ -35,7 +35,7 @@ def phase(source=None):
                            WORKSPACE=None, IMAGE_RECEIPT=None, CONTEXT_SEAL=None, V4_SEAL=None, PREFIX='fixture-native-')
     # Only callers below choose native_phase.py or producer.py from this checkout.
     # Definitions retain normal builtins; selection skips their runtime bootstrap.
-    # nosemgrep: semgrep.locked.python.lang.security.audit.exec-detected.exec-detected
+    # nosemgrep: python.lang.security.audit.exec-detected.exec-detected, semgrep.locked.python.lang.security.audit.exec-detected.exec-detected
     exec(compile(ast.Module(body=selected, type_ignores=[]), str(source), 'exec'), module.__dict__)  # noqa: S102 - trusted maintained source
     return module
 

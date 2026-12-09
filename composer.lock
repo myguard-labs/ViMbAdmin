@@ -1226,7 +1226,7 @@
                 "type": "zip",
                 "url": "https://api.github.com/repos/smarty-php/smarty/zipball/0bf498be1fa80e71de6c0ad4cfb4b724e59ad21e",
                 "reference": "0bf498be1fa80e71de6c0ad4cfb4b724e59ad21e",
-                "shasum": ""
+                "shasum": "5ec40ac92ba2866c9a6077aaa56bd47f91fb95a5"
             },
             "require": {
                 "php": "^7.2 || ^8.0",
@@ -2329,7 +2329,7 @@
                 "type": "zip",
                 "url": "https://api.github.com/repos/symfony/polyfill-mbstring/zipball/122889ed24dc000165bcbfd77ec412f15cbdfc6a",
                 "reference": "122889ed24dc000165bcbfd77ec412f15cbdfc6a",
-                "shasum": ""
+                "shasum": "03f0e7006e6f8b4ee9695639215507d6076f90b2"
             },
             "require": {
                 "ext-iconv": "*",

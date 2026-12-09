@@ -44,7 +44,7 @@ def module(name, raw):
     # Synthetic filenames keep coverage attribution distinct for generated code.
     # Callers use hash-verified templates with descriptor() or a literal fixture.
     # The generated __main__ guards stay inactive in this fresh named module.
-    # nosemgrep: semgrep.locked.python.lang.security.audit.exec-detected.exec-detected
+    # nosemgrep: python.lang.security.audit.exec-detected.exec-detected, semgrep.locked.python.lang.security.audit.exec-detected.exec-detected
     exec(compile(raw, str(ROOT / 'public_templates' / (name + '.generated.py')), 'exec'), value.__dict__)  # noqa: S102 - Execute only the pinned generated source under test.
     return value
 
@@ -332,7 +332,7 @@ class Templates(unittest.TestCase):
                 outcome = self.assertRaisesRegex(RuntimeError, 'overlay sentinel') if refuses else contextlib.nullcontext()
                 with mock.patch.dict(sys.modules, {'owned_overlay': fake}), outcome:
                     # Fixture values are namespace data; the reviewed source is never interpolated.
-                    # nosemgrep: semgrep.locked.python.lang.security.audit.exec-detected.exec-detected
+                    # nosemgrep: python.lang.security.audit.exec-detected.exec-detected, semgrep.locked.python.lang.security.audit.exec-detected.exec-detected
                     exec(overlay, {'root': root, 'expected': expected, 'work': work})  # noqa: S102 - Exercise only the exact maintained snippet asserted above.
                 called.assert_called_once_with(root / 'base.qcow2', expected, work)
         self.assertIn('ringbuf,id=ci-serial,size=65536', generated['outer.py'])
@@ -404,7 +404,7 @@ class Templates(unittest.TestCase):
                                self.assertRaises(SystemExit) if exits else contextlib.nullcontext())
                     with outcome as raised:
                         # Namespace fixtures stay data; source equality is checked before compilation.
-                        # nosemgrep: semgrep.locked.python.lang.security.audit.exec-detected.exec-detected
+                        # nosemgrep: python.lang.security.audit.exec-detected.exec-detected, semgrep.locked.python.lang.security.audit.exec-detected.exec-detected
                         exec(code, namespace)  # noqa: S102 - Execute only the exact entry guard asserted above.
                     if module_name == '__main__':
                         called.assert_called_once_with()
